@@ -1,0 +1,53 @@
+{
+  "P0003": {
+    "is_off_topic": false,
+    "records": [
+      {
+        "study_design": "RCT",
+        "sample_size_total": 2983,
+        "intervention_name": "Metformin (14-day regimen)",
+        "control_name": "Placebo",
+        "primary_outcome": "Postacute sequelae of SARS-CoV-2 or death (PASCD) on day 180",
+        "effect_metric": "RR",
+        "effect_size": 0.79,
+        "ci_95_low": 0.474,
+        "ci_95_high": 1.23,
+        "p_value": null,
+        "follow_up_months": 6,
+        "evidence_quote": "risk ratio 0.79 (95% CrI 0.474 to 1.230)."
+      },
+      {
+        "study_design": "RCT",
+        "sample_size_total": 2983,
+        "intervention_name": "Metformin (14-day regimen)",
+        "control_name": "Placebo",
+        "primary_outcome": "Clinician-diagnosed long COVID on day 180",
+        "effect_metric": "RR",
+        "effect_size": 0.495,
+        "ci_95_low": 0.155,
+        "ci_95_high": 0.995,
+        "p_value": null,
+        "follow_up_months": 6,
+        "evidence_quote": "risk ratio 0.495 (95% CrI 0.155–0.995)."
+      },
+      {
+        "study_design": "RCT",
+        "sample_size_total": 2417,
+        "intervention_name": "Metformin (14-day regimen)",
+        "control_name": "Placebo",
+        "primary_outcome": "Symptom burden on day 120",
+        "effect_metric": "OR",
+        "effect_size": 0.65,
+        "ci_95_low": 0.43,
+        "ci_95_high": 0.95,
+        "p_value": null,
+        "follow_up_months": 4,
+        "evidence_quote": "Day 120 (n = 2417)\t…\t…\t0.65 (0.43, 0.95)\t0.98"
+      }
+    ]
+  },
+  "P0002": {
+    "is_off_topic": true,
+    "records": []
+  }
+}

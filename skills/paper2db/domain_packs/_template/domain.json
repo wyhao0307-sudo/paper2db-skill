@@ -1,0 +1,62 @@
+{
+  "domain_id": "custom_domain_template",
+  "display_name": "Custom Research Domain Template",
+  "record_entity": "one experimental run, cohort arm, or empirical regression specification",
+  "prefilter": {
+    "include_regex": [
+      "\\b(experiment|cohort|dataset|empirical|trial|regression|performance)\\b"
+    ],
+    "exclude_regex": [
+      "\\b(systematic review|literature review|meta-analysis|editorial|erratum|corrigendum)\\b"
+    ],
+    "priority_boost_regex": [
+      "\\b(table|dataset|supplementary|supplementary material)\\b"
+    ]
+  },
+  "squeeze": {
+    "drop_section_regex": [],
+    "keep_sentence_regex": [
+      "\\b(method|material|sample|dataset|table|significant|p\\s*[<=>]|n\\s*=)\\b"
+    ]
+  },
+  "extraction_rules": [
+    "Extract only primary data reported by the authors of this paper; ignore cited values from prior literature.",
+    "Split multiple conditions, treatments, or model specifications into separate rows."
+  ],
+  "fields": [
+    {
+      "name": "study_target",
+      "type": "string",
+      "required": true,
+      "description": "Primary material, intervention, or dependent variable studied"
+    },
+    {
+      "name": "condition_label",
+      "type": "string",
+      "required": true,
+      "description": "Key experimental condition, group, or specification label"
+    },
+    {
+      "name": "sample_size",
+      "type": "integer",
+      "min": 1,
+      "max": 10000000,
+      "description": "Number of samples, runs, or observations if reported"
+    },
+    {
+      "name": "primary_metric_name",
+      "type": "string",
+      "description": "Name of primary quantitative outcome"
+    },
+    {
+      "name": "primary_metric_value",
+      "type": "number",
+      "description": "Numeric value of primary quantitative outcome"
+    },
+    {
+      "name": "primary_metric_unit",
+      "type": "string",
+      "description": "Unit of primary quantitative outcome"
+    }
+  ]
+}

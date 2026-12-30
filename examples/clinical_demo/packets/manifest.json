@@ -1,0 +1,11 @@
+[
+  {
+    "batch_id": 1,
+    "packet_path": "D:\\Antigravity project\\paper2db-skill\\demo_workspace\\clinical_demo\\corpus\\packets\\batch_001.md",
+    "paper_ids": [
+      "P0003",
+      "P0002"
+    ],
+    "chars": 34143
+  }
+]

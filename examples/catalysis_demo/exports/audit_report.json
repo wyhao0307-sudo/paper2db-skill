@@ -1,0 +1,39 @@
+{
+  "domain_id": "materials_catalysis",
+  "foreign_key_errors": 0,
+  "total_papers": 8,
+  "prefilter_keep": 2,
+  "fetched_fulltext": 2,
+  "squeezed": 2,
+  "extracted_papers": 1,
+  "total_records": 5,
+  "valid_records": 5,
+  "flagged_records": 0,
+  "avg_numeric_grounding": 1.0,
+  "raw_chars_total": 81001,
+  "squeezed_chars_total": 32512,
+  "token_payload_reduction_pct": 59.86,
+  "spot_check_samples": [
+    {
+      "paper_id": "P0002",
+      "record_index": 1,
+      "validation_status": "valid",
+      "numeric_grounding_ratio": 1.0,
+      "evidence_quote": "BC-700 can remove only 8% of BPAF in a 10 min catalytic process, corresponding a pseudo-first-order reaction rate constant (kapp.) of 0.09 min−1."
+    },
+    {
+      "paper_id": "P0002",
+      "record_index": 2,
+      "validation_status": "valid",
+      "numeric_grounding_ratio": 1.0,
+      "evidence_quote": "Biochar obtained at 800 °C gives better PMS activation activity, enabling 10% of BPAF removal and kapp. of 0.14 min−1."
+    },
+    {
+      "paper_id": "P0002",
+      "record_index": 3,
+      "validation_status": "valid",
+      "numeric_grounding_ratio": 1.0,
+      "evidence_quote": "BC-900\t[catalyst] = 0.2 g L−1 [PMS] = 1.3 mM [BPAF]initial = 20 mg L−1\t99% in 5 min\t6.8\tThis work"
+    }
+  ]
+}

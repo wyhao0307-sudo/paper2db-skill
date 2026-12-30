@@ -1,0 +1,83 @@
+{
+  "domain_id": "social_empirical",
+  "display_name": "Economics, Management & Social Science Empirical Studies",
+  "record_entity": "one baseline or mechanism regression specification",
+  "prefilter": {
+    "include_regex": [
+      "\\b(empirical|panel data|difference-in-differences|regression|fixed effects|instrumental variable|firm|household|survey)\\b"
+    ],
+    "exclude_regex": [
+      "\\b(literature review|book review|theoretical commentary|editorial|erratum)\\b"
+    ],
+    "priority_boost_regex": [
+      "\\b(robustness|placebo test|DID|IV|2SLS|R-squared|observations)\\b"
+    ]
+  },
+  "squeeze": {
+    "drop_section_regex": [
+      "^(?:\\d+\\.?\\s*)?(?:institutional\\s+background|policy\\s+timeline\\s+appendix)\\b"
+    ],
+    "keep_sentence_regex": [
+      "\\b(dataset|sample|observations|fixed effects|coefficient|standard error|significant|1%|5%|10%|p\\s*[<=>]|R2)\\b"
+    ]
+  },
+  "extraction_rules": [
+    "Record baseline specification and key heterogeneity/mechanism specifications as separate rows.",
+    "Preserve exact coefficient signs and significance levels without rounding changes."
+  ],
+  "fields": [
+    {
+      "name": "identification_method",
+      "type": "string",
+      "required": true,
+      "enum": ["OLS", "Fixed_Effects_Panel", "DID", "IV_2SLS", "PSM", "RDD", "Structural_Other"],
+      "description": "Econometric identification strategy"
+    },
+    {
+      "name": "country_region",
+      "type": "string",
+      "description": "Country or geographic scope of the sample"
+    },
+    {
+      "name": "sample_period",
+      "type": "string",
+      "description": "Time span covered (e.g., 2010-2022)"
+    },
+    {
+      "name": "observations_n",
+      "type": "integer",
+      "min": 1,
+      "max": 100000000,
+      "description": "Number of regression observations (N)"
+    },
+    {
+      "name": "independent_var",
+      "type": "string",
+      "required": true,
+      "description": "Key explanatory/treatment variable"
+    },
+    {
+      "name": "dependent_var",
+      "type": "string",
+      "required": true,
+      "description": "Outcome / dependent variable"
+    },
+    {
+      "name": "coefficient",
+      "type": "number",
+      "description": "Estimated regression coefficient"
+    },
+    {
+      "name": "std_error",
+      "type": "number",
+      "min": 0,
+      "description": "Standard error of the coefficient"
+    },
+    {
+      "name": "significance_level",
+      "type": "string",
+      "enum": ["p<0.01", "p<0.05", "p<0.10", "not_significant", "unknown"],
+      "description": "Reported statistical significance level"
+    }
+  ]
+}

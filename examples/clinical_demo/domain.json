@@ -1,0 +1,97 @@
+{
+  "domain_id": "clinical_meta",
+  "display_name": "Biomedical & Clinical Meta-Analysis (RCT / Cohort)",
+  "record_entity": "one study arm comparison or reported clinical endpoint",
+  "prefilter": {
+    "include_regex": [
+      "\\b(randomized|randomised|cohort|patients|clinical trial|placebo|odds ratio|hazard ratio|relative risk|confidence interval)\\b"
+    ],
+    "exclude_regex": [
+      "\\b(systematic review|meta-analysis|protocol|editorial|case report|letter to the editor)\\b"
+    ],
+    "priority_boost_regex": [
+      "\\b(95%\\s*CI|p\\s*[<=>]|kaplan-meier|intention-to-treat|baseline)\\b"
+    ]
+  },
+  "squeeze": {
+    "drop_section_regex": [
+      "^(?:\\d+\\.?\\s*)?(?:registration|protocol\\s+amendments|patient\\s+and\\s+public\\s+involvement)\\b"
+    ],
+    "keep_sentence_regex": [
+      "\\b(patients|participants|randomized|placebo|control|intervention|OR|HR|RR|CI|p\\s*[<=>]|months|weeks|follow-up|mortality|survival)\\b"
+    ]
+  },
+  "extraction_rules": [
+    "Keep separate rows for distinct primary/secondary clinical endpoints or subgroup arms.",
+    "Never invent confidence intervals or convert OR/HR/RR across metrics."
+  ],
+  "fields": [
+    {
+      "name": "study_design",
+      "type": "string",
+      "required": true,
+      "enum": ["RCT", "Prospective_Cohort", "Retrospective_Cohort", "Case_Control", "Cross_Sectional"],
+      "description": "Clinical study design"
+    },
+    {
+      "name": "sample_size_total",
+      "type": "integer",
+      "min": 1,
+      "max": 10000000,
+      "description": "Total enrolled or analyzed participants"
+    },
+    {
+      "name": "intervention_name",
+      "type": "string",
+      "required": true,
+      "description": "Intervention, drug, or exposure group"
+    },
+    {
+      "name": "control_name",
+      "type": "string",
+      "description": "Comparator or placebo group"
+    },
+    {
+      "name": "primary_outcome",
+      "type": "string",
+      "required": true,
+      "description": "Measured clinical endpoint"
+    },
+    {
+      "name": "effect_metric",
+      "type": "string",
+      "enum": ["OR", "HR", "RR", "MD", "SMD", "Rate_Pct", "Other"],
+      "description": "Statistical effect metric reported"
+    },
+    {
+      "name": "effect_size",
+      "type": "number",
+      "description": "Point estimate of effect size"
+    },
+    {
+      "name": "ci_95_low",
+      "type": "number",
+      "description": "Lower bound of 95% confidence interval"
+    },
+    {
+      "name": "ci_95_high",
+      "type": "number",
+      "description": "Upper bound of 95% confidence interval"
+    },
+    {
+      "name": "p_value",
+      "type": "number",
+      "min": 0,
+      "max": 1,
+      "description": "Reported p-value"
+    },
+    {
+      "name": "follow_up_months",
+      "type": "number",
+      "min": 0,
+      "max": 1200,
+      "unit": "months",
+      "description": "Follow-up duration in months"
+    }
+  ]
+}

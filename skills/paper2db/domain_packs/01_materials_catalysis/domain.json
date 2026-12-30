@@ -1,0 +1,154 @@
+{
+  "domain_id": "materials_catalysis",
+  "display_name": "Materials & Environmental Catalysis (AOPs / Heterogeneous Catalysis)",
+  "record_entity": "one distinct catalyst + reaction/control test run",
+  "prefilter": {
+    "include_regex": [
+      "\\b(catalyst|catalytic|photocatal|electrocatal|persulfate|peroxymonosulfate|peroxydisulfate|fenton|ozonation|degradation|removal)\\b"
+    ],
+    "exclude_regex": [
+      "\\b(review|bibliometric|mini-review|perspective|erratum|corrigendum|retraction)\\b"
+    ],
+    "priority_boost_regex": [
+      "\\b(pyrolysis|BET|surface area|kobs|rate constant|pseudo-first-order|leaching)\\b"
+    ]
+  },
+  "squeeze": {
+    "drop_section_regex": [
+      "^(?:\\d+\\.?\\s*)?(?:characterization\\s+instruments?|analytical\\s+methods?|chemicals?\\s+and\\s+reagents?)\\b"
+    ],
+    "keep_sentence_regex": [
+      "\\b(pyrolysis|anneal|calcination|BET|m2/g|m²/g|dosage|g/L|mg/L|mM|μM|uM|pH|removal|degradation|kobs|min-1|min−1|radical|singlet|electron transfer)\\b"
+    ]
+  },
+  "extraction_rules": [
+    "Distinguish catalytic runs from adsorption_only, oxidant_only, and quenching_control runs using `system_mode`.",
+    "Never convert units mentally; extract exact reported units or fill numeric fields only when matching the target unit."
+  ],
+  "fields": [
+    {
+      "name": "reaction_system",
+      "type": "string",
+      "required": true,
+      "enum": [
+        "PMS_PDS_Sulfate_Radical",
+        "Heterogeneous_Fenton_H2O2",
+        "Catalytic_Ozonation",
+        "Photocatalysis_Photo_AOP",
+        "Electrocatalysis_Electro_AOP",
+        "Other_Catalytic_AOP"
+      ],
+      "description": "Strict catalytic oxidation system category"
+    },
+    {
+      "name": "system_mode",
+      "type": "string",
+      "required": true,
+      "enum": [
+        "catalytic_aop",
+        "adsorption_only",
+        "oxidant_only",
+        "quenching_control"
+      ],
+      "description": "Role of this test run"
+    },
+    {
+      "name": "catalyst_name",
+      "type": "string",
+      "required": true,
+      "description": "Exact catalyst label used by the authors"
+    },
+    {
+      "name": "precursor_material",
+      "type": "string",
+      "description": "Feedstock or precursor material (e.g., sewage sludge, MOF, biochar)"
+    },
+    {
+      "name": "pyrolysis_temp_C",
+      "type": "number",
+      "min": 100,
+      "max": 1800,
+      "unit": "degC",
+      "description": "Calcination or pyrolysis temperature in Celsius"
+    },
+    {
+      "name": "bet_surface_area_m2_g",
+      "type": "number",
+      "min": 0,
+      "max": 5000,
+      "unit": "m2/g",
+      "description": "BET specific surface area"
+    },
+    {
+      "name": "pollutant_name",
+      "type": "string",
+      "required": true,
+      "description": "Target pollutant or substrate name"
+    },
+    {
+      "name": "pollutant_conc_mg_L",
+      "type": "number",
+      "min": 0,
+      "max": 50000,
+      "unit": "mg/L",
+      "description": "Initial pollutant concentration in mg/L"
+    },
+    {
+      "name": "catalyst_dosage_g_L",
+      "type": "number",
+      "min": 0,
+      "max": 50,
+      "unit": "g/L",
+      "description": "Catalyst loading in g/L"
+    },
+    {
+      "name": "oxidant_type",
+      "type": "string",
+      "description": "Oxidant used (e.g., PMS, PDS, H2O2, O3, none)"
+    },
+    {
+      "name": "oxidant_conc_mM",
+      "type": "number",
+      "min": 0,
+      "max": 500,
+      "unit": "mM",
+      "description": "Oxidant concentration in mM"
+    },
+    {
+      "name": "initial_ph",
+      "type": "number",
+      "min": 0,
+      "max": 14,
+      "description": "Initial solution pH"
+    },
+    {
+      "name": "reaction_time_min",
+      "type": "number",
+      "min": 0,
+      "max": 10080,
+      "unit": "min",
+      "description": "Reaction duration in minutes"
+    },
+    {
+      "name": "removal_efficiency_pct",
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "unit": "%",
+      "description": "Pollutant removal percentage"
+    },
+    {
+      "name": "k_obs_min_1",
+      "type": "number",
+      "min": 0,
+      "max": 20,
+      "unit": "min^-1",
+      "description": "Apparent pseudo-first-order rate constant"
+    },
+    {
+      "name": "dominant_mechanism",
+      "type": "string",
+      "description": "Primary reactive species or non-radical pathway reported"
+    }
+  ]
+}

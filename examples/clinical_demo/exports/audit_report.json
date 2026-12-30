@@ -1,0 +1,39 @@
+{
+  "domain_id": "clinical_meta",
+  "foreign_key_errors": 0,
+  "total_papers": 8,
+  "prefilter_keep": 3,
+  "fetched_fulltext": 2,
+  "squeezed": 2,
+  "extracted_papers": 1,
+  "total_records": 3,
+  "valid_records": 3,
+  "flagged_records": 0,
+  "avg_numeric_grounding": 1.0,
+  "raw_chars_total": 113941,
+  "squeezed_chars_total": 32429,
+  "token_payload_reduction_pct": 71.54,
+  "spot_check_samples": [
+    {
+      "paper_id": "P0003",
+      "record_index": 1,
+      "validation_status": "valid",
+      "numeric_grounding_ratio": 1.0,
+      "evidence_quote": "risk ratio 0.79 (95% CrI 0.474 to 1.230)."
+    },
+    {
+      "paper_id": "P0003",
+      "record_index": 2,
+      "validation_status": "valid",
+      "numeric_grounding_ratio": 1.0,
+      "evidence_quote": "risk ratio 0.495 (95% CrI 0.155–0.995)."
+    },
+    {
+      "paper_id": "P0003",
+      "record_index": 3,
+      "validation_status": "valid",
+      "numeric_grounding_ratio": 1.0,
+      "evidence_quote": "Day 120 (n = 2417)\t…\t…\t0.65 (0.43, 0.95)\t0.98"
+    }
+  ]
+}
