@@ -41,4 +41,4 @@ Do **NOT** spawn heavy tool-enabled agents per single paper. Process `corpus/pac
 python "<skill_dir>/scripts/paper2db.py" ingest --workspace "<ws>"
 python "<skill_dir>/scripts/paper2db.py" audit --workspace "<ws>"
 ```
-Report only the concise `audit_report.json` metrics (`valid_records`, `avg_numeric_grounding`, `token_payload_reduction_pct`) and spot-check 2 records with the user.
+Report only the concise `audit_report.json` metrics (`valid_records`, `avg_numeric_grounding`, `avg_quote_grounding`, `token_payload_reduction_pct`) and spot-check 2 records with the user.

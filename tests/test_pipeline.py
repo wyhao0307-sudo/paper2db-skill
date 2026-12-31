@@ -227,14 +227,39 @@ def test_hallucinated_number_is_flagged() -> None:
         "p_value": 0.003,
         "evidence_quote": "In 420 patients, Drug A had HR 0.72 (p=0.003).",
     }
-    status_ok, _, g_ok = validate_record(rec, pack_cfg, "In 420 patients, Drug A had HR 0.72 (p=0.003).")
+    status_ok, _, g_ok, q_ok = validate_record(rec, pack_cfg, "In 420 patients, Drug A had HR 0.72 (p=0.003).")
     assert status_ok == "valid"
     assert g_ok == 1.0
+    assert q_ok == 1.0
 
     rec_fake = dict(rec)
     rec_fake["effect_size"] = 0.33
     rec_fake["sample_size_total"] = 999
-    status_bad, notes_bad, g_bad = validate_record(rec_fake, pack_cfg, "In 420 patients, Drug A had HR 0.72 (p=0.003).")
+    status_bad, notes_bad, g_bad, _ = validate_record(rec_fake, pack_cfg, "In 420 patients, Drug A had HR 0.72 (p=0.003).")
     assert status_bad == "flagged"
     assert g_bad < 0.75
     assert any("ungrounded_nums" in n for n in notes_bad)
+
+
+def test_paraphrased_evidence_quote_is_flagged() -> None:
+    pack_cfg = load_domain_pack(REPO_ROOT / "skills" / "paper2db" / "domain_packs" / "01_materials_catalysis" / "domain.json")
+    source_txt = (
+        "In this study, BC-700 can remove only 8% of BPAF in a 10 min catalytic process, "
+        "corresponding to a pseudo-first-order reaction rate constant (kapp.) of 0.09 min−1."
+    )
+    rec_paraphrased = {
+        "reaction_system": "PMS_PDS_Sulfate_Radical",
+        "system_mode": "catalytic_aop",
+        "catalyst_name": "BC-700",
+        "pollutant_name": "BPAF",
+        "reaction_time_min": 10,
+        "removal_efficiency_pct": 8,
+        "k_obs_min_1": 0.09,
+        # Same numbers, but paraphrased/polished quote not verbatim from source
+        "evidence_quote": "During a 10 min test, BC-700 achieved merely 8% BPAF degradation with a kinetic rate constant around 0.09 min-1.",
+    }
+    status, notes, g_num, q_sim = validate_record(rec_paraphrased, pack_cfg, source_txt)
+    assert g_num == 1.0
+    assert q_sim < 0.85
+    assert status == "flagged"
+    assert any(n.startswith("ungrounded_quote:") for n in notes)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import difflib
 import hashlib
 import importlib.util
 import json
@@ -9,9 +10,75 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from .db import utc_now_iso
+from .db import init_schema, utc_now_iso
 
 NUM_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?")
+
+
+def _normalize_for_quote_match(text: str) -> str:
+    """Normalize whitespace and unicode punctuation/dashes without altering words or digits."""
+    s = (
+        text.replace("\u00a0", " ")
+        .replace("\u2212", "-")
+        .replace("\u2013", "-")
+        .replace("\u2014", "-")
+        .replace("\u2018", "'")
+        .replace("\u2019", "'")
+        .replace("\u201c", '"')
+        .replace("\u201d", '"')
+    )
+    return re.sub(r"\s+", " ", s).strip().lower()
+
+
+def compute_quote_grounding(quote: str, source_full_text: str) -> tuple[float, str]:
+    """Verify that evidence_quote appears verbatim (or >=0.85 normalized window match) in source_full_text."""
+    norm_q = _normalize_for_quote_match(quote)
+    if not norm_q:
+        return 0.0, "empty"
+    norm_src = _normalize_for_quote_match(source_full_text)
+    if not norm_src:
+        return 0.0, "empty_source"
+    if norm_q in norm_src:
+        return 1.0, "exact"
+
+    # Fallback: locate candidate windows around rare tokens from quote and measure SequenceMatcher ratio
+    tokens = [t for t in re.findall(r"[a-z0-9.\-%]+", norm_q) if len(t) >= 3]
+    anchor_positions: list[int] = []
+    # Pick up to 5 rarest tokens in source to avoid scanning noisy common words
+    scored_toks: list[tuple[int, str]] = []
+    for tok in set(tokens):
+        cnt = norm_src.count(tok)
+        if cnt > 0:
+            scored_toks.append((cnt, tok))
+    scored_toks.sort()
+    for _, tok in scored_toks[:4]:
+        start = 0
+        for _ in range(5):
+            pos = norm_src.find(tok, start)
+            if pos == -1:
+                break
+            anchor_positions.append(pos)
+            start = pos + len(tok)
+
+    if not anchor_positions:
+        return 0.0, "no_anchor"
+
+    q_len = len(norm_q)
+    best_ratio = 0.0
+    for pos in anchor_positions:
+        w_start = max(0, pos - q_len)
+        w_end = min(len(norm_src), pos + q_len * 2)
+        window = norm_src[w_start:w_end]
+        matcher = difflib.SequenceMatcher(None, norm_q, window, autojunk=False)
+        # Check matching blocks span vs quote length + local alignment
+        match = matcher.find_longest_match(0, q_len, 0, len(window))
+        sub_start = max(0, match.b - match.a)
+        sub_end = min(len(window), sub_start + q_len + 12)
+        local_ratio = difflib.SequenceMatcher(None, norm_q, window[sub_start:sub_end], autojunk=False).ratio()
+        if local_ratio > best_ratio:
+            best_ratio = local_ratio
+
+    return round(best_ratio, 4), "fuzzy"
 
 
 def _extract_numeric_tokens(val: Any) -> list[str]:
@@ -61,8 +128,9 @@ def validate_record(
     domain_cfg: dict[str, Any],
     source_full_text: str,
     min_grounding: float = 0.75,
-) -> tuple[str, list[str], float]:
-    """Validate strict enums, physical bounds, evidence_quote, and verbatim numeric grounding."""
+    min_quote_sim: float = 0.85,
+) -> tuple[str, list[str], float, float]:
+    """Validate strict enums, physical bounds, verbatim evidence_quote, and numeric grounding."""
     notes: list[str] = []
     numeric_fields: set[str] = set()
 
@@ -94,20 +162,35 @@ def validate_record(
                 notes.append(f"above_max:{name}={num_val}>{f['max']}")
 
     quote = (record.get("evidence_quote") or "").strip()
+    quote_score = 0.0
     if not quote:
         notes.append("missing_evidence_quote")
+    elif source_full_text:
+        quote_score, q_mode = compute_quote_grounding(quote, source_full_text)
+        if quote_score < min_quote_sim:
+            notes.append(f"ungrounded_quote:{quote_score}<{min_quote_sim}({q_mode})")
+    else:
+        quote_score = 1.0
 
     grounding_ratio, missing_nums = compute_numeric_grounding(record, numeric_fields, source_full_text)
     if missing_nums:
         notes.append(f"ungrounded_nums:{','.join(missing_nums)}")
 
     has_hard_err = any(
-        n.startswith(("missing_required:", "enum_drift:", "non_numeric:", "below_min:", "above_max:", "missing_evidence_quote"))
+        n.startswith((
+            "missing_required:",
+            "enum_drift:",
+            "non_numeric:",
+            "below_min:",
+            "above_max:",
+            "missing_evidence_quote",
+            "ungrounded_quote:",
+        ))
         for n in notes
     )
     if has_hard_err or grounding_ratio < min_grounding:
-        return "flagged", notes, grounding_ratio
-    return "valid", notes, grounding_ratio
+        return "flagged", notes, grounding_ratio, quote_score
+    return "valid", notes, grounding_ratio, quote_score
 
 
 def _load_optional_enricher(pack_dir: Path) -> Any:
@@ -143,7 +226,9 @@ def run_ingest(
     domain_cfg: dict[str, Any],
     pack_dir: Path,
     min_grounding: float = 0.75,
+    min_quote_sim: float = 0.85,
 ) -> dict[str, Any]:
+    init_schema(conn)
     extractions_dir = corpus_dir / "extractions"
     ground_dir = corpus_dir / "fulltext_grounding"
     exports_dir.mkdir(parents=True, exist_ok=True)
@@ -157,6 +242,7 @@ def run_ingest(
     valid_rows = 0
     flagged_rows = 0
     grounding_scores: list[float] = []
+    quote_scores: list[float] = []
 
     field_names = [f["name"] for f in domain_cfg["fields"]]
 
@@ -189,8 +275,11 @@ def run_ingest(
             if enricher and hasattr(enricher, "enrich_record"):
                 rec = enricher.enrich_record(dict(rec))
 
-            status, notes, g_ratio = validate_record(rec, domain_cfg, source_text, min_grounding=min_grounding)
+            status, notes, g_ratio, q_score = validate_record(
+                rec, domain_cfg, source_text, min_grounding=min_grounding, min_quote_sim=min_quote_sim
+            )
             grounding_scores.append(g_ratio)
+            quote_scores.append(q_score)
 
             canonical_key_obj = {k: rec.get(k) for k in field_names}
             dedup_hash = hashlib.sha256(
@@ -201,8 +290,8 @@ def run_ingest(
                 """
                 INSERT INTO extracted_records (
                     paper_id, record_index, dedup_hash, record_json, evidence_quote,
-                    numeric_grounding_ratio, validation_status, validation_notes, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    numeric_grounding_ratio, quote_grounding_score, validation_status, validation_notes, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(paper_id, dedup_hash) DO NOTHING
                 """,
                 (
@@ -212,6 +301,7 @@ def run_ingest(
                     json.dumps(rec, ensure_ascii=False),
                     (rec.get("evidence_quote") or "").strip(),
                     g_ratio,
+                    q_score,
                     status,
                     "; ".join(notes),
                     now,
@@ -235,7 +325,8 @@ def run_ingest(
         """
         SELECT er.paper_id, p.doi, p.year, p.journal, p.title,
                er.record_index, er.record_json, er.evidence_quote,
-               er.numeric_grounding_ratio, er.validation_status, er.validation_notes
+               er.numeric_grounding_ratio, er.quote_grounding_score,
+               er.validation_status, er.validation_notes
         FROM extracted_records er
         JOIN papers p ON p.paper_id = er.paper_id
         ORDER BY er.paper_id ASC, er.record_index ASC
@@ -255,7 +346,7 @@ def run_ingest(
         ["paper_id", "doi", "year", "journal", "title", "record_index"]
         + field_names
         + extra_cols
-        + ["evidence_quote", "numeric_grounding_ratio", "validation_status", "validation_notes"]
+        + ["evidence_quote", "numeric_grounding_ratio", "quote_grounding_score", "validation_status", "validation_notes"]
     )
 
     with csv_path.open("w", encoding="utf-8-sig", newline="") as f_csv, jsonl_path.open("w", encoding="utf-8") as f_jl:
@@ -272,6 +363,7 @@ def run_ingest(
                 "record_index": r["record_index"],
                 "evidence_quote": r["evidence_quote"],
                 "numeric_grounding_ratio": r["numeric_grounding_ratio"],
+                "quote_grounding_score": r["quote_grounding_score"],
                 "validation_status": r["validation_status"],
                 "validation_notes": r["validation_notes"],
             }
@@ -281,6 +373,7 @@ def run_ingest(
             f_jl.write(json.dumps(flat, ensure_ascii=False) + "\n")
 
     avg_ground = round(sum(grounding_scores) / len(grounding_scores), 4) if grounding_scores else 1.0
+    avg_quote = round(sum(quote_scores) / len(quote_scores), 4) if quote_scores else 1.0
     return {
         "batch_split_files": split_count,
         "papers_ingested": total_papers_ingested,
@@ -288,12 +381,14 @@ def run_ingest(
         "valid_rows": valid_rows,
         "flagged_rows": flagged_rows,
         "avg_numeric_grounding": avg_ground,
+        "avg_quote_grounding": avg_quote,
         "csv_path": str(csv_path),
         "jsonl_path": str(jsonl_path),
     }
 
 
 def run_audit(conn: sqlite3.Connection, domain_cfg: dict[str, Any], exports_dir: Path) -> dict[str, Any]:
+    init_schema(conn)
     fk_errors = conn.execute("PRAGMA foreign_key_check").fetchall()
     total_papers = conn.execute("SELECT COUNT(*) FROM papers").fetchone()[0]
     keep_papers = conn.execute("SELECT COUNT(*) FROM papers WHERE prefilter_status = 'keep'").fetchone()[0]
@@ -313,12 +408,14 @@ def run_audit(conn: sqlite3.Connection, domain_cfg: dict[str, Any], exports_dir:
 
     avg_g_row = conn.execute("SELECT COALESCE(AVG(numeric_grounding_ratio), 1.0) FROM extracted_records").fetchone()[0]
     avg_g = round(float(avg_g_row), 4)
+    avg_q_row = conn.execute("SELECT COALESCE(AVG(quote_grounding_score), 1.0) FROM extracted_records").fetchone()[0]
+    avg_q = round(float(avg_q_row), 4)
 
     samples = conn.execute(
         """
-        SELECT paper_id, record_index, validation_status, numeric_grounding_ratio, evidence_quote
+        SELECT paper_id, record_index, validation_status, numeric_grounding_ratio, quote_grounding_score, evidence_quote
         FROM extracted_records
-        ORDER BY numeric_grounding_ratio ASC, paper_id ASC
+        ORDER BY quote_grounding_score ASC, numeric_grounding_ratio ASC, paper_id ASC
         LIMIT 3
         """
     ).fetchall()
@@ -335,6 +432,7 @@ def run_audit(conn: sqlite3.Connection, domain_cfg: dict[str, Any], exports_dir:
         "valid_records": valid_records,
         "flagged_records": flagged_records,
         "avg_numeric_grounding": avg_g,
+        "avg_quote_grounding": avg_q,
         "raw_chars_total": raw_b,
         "squeezed_chars_total": sq_b,
         "token_payload_reduction_pct": red_pct,

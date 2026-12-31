@@ -156,7 +156,15 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     # Prefer workspace enricher.py if copied there
     effective_pack_dir = ws if (ws / "enricher.py").is_file() else pack_dir
     conn = connect_db(db_path)
-    res = run_ingest(conn, corpus_dir, exports_dir, domain_cfg, effective_pack_dir, min_grounding=args.min_grounding)
+    res = run_ingest(
+        conn,
+        corpus_dir,
+        exports_dir,
+        domain_cfg,
+        effective_pack_dir,
+        min_grounding=args.min_grounding,
+        min_quote_sim=args.min_quote_sim,
+    )
     conn.close()
     print(json.dumps(res, ensure_ascii=False))
     return 0
@@ -221,6 +229,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_in.add_argument("--workspace", required=True)
     p_in.add_argument("--pack", default=None)
     p_in.add_argument("--min-grounding", type=float, default=0.75)
+    p_in.add_argument("--min-quote-sim", type=float, default=0.85)
     p_in.set_defaults(func=cmd_ingest)
 
     p_au = sub.add_parser("audit", help="Run integrity, token-reduction, and grounding audit")

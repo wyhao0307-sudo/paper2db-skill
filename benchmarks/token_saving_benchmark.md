@@ -24,7 +24,7 @@ Real open-access run against Europe PMC (`query="biochar persulfate bisphenol"`,
 6. **Stage 4 (`ingest` + `audit`)**:
    - `P0003` (secondary ML meta-study) cleanly marked `is_off_topic=true`.
    - `P0002` yielded `5` structured experimental rows (`4` catalytic + `1` adsorption control).
-   - `foreign_key_errors = 0`, `valid_records = 5`, `flagged_records = 0`, `avg_numeric_grounding = 1.0` (`100%`).
+   - `foreign_key_errors = 0`, `valid_records = 5`, `flagged_records = 0`, `avg_numeric_grounding = 1.0`, `avg_quote_grounding = 1.0` (`100%`).
 
 ## 3. Cross-Disciplinary Live Demo (`02_clinical_meta`)
 
@@ -37,5 +37,5 @@ Real open-access run against Europe PMC (`query="randomized placebo metformin mo
 6. **Stage 4 (`ingest` + `audit`)**:
    - `P0002` (narrative framework paper) cleanly marked `is_off_topic=true`.
    - `P0003` (ACTIV-6 RCT, `n=2983`) yielded `3` clinical endpoint rows (Day 180 PASCD RR `0.79`, Clinician-diagnosed long COVID RR `0.495`, Day 120 Symptom burden OR `0.65`).
-   - `foreign_key_errors = 0`, `valid_records = 3`, `flagged_records = 0`, `avg_numeric_grounding = 1.0` (`100%`).
+   - `foreign_key_errors = 0`, `valid_records = 3`, `flagged_records = 0`, `avg_numeric_grounding = 1.0`, `avg_quote_grounding = 1.0` (`100%`).
 

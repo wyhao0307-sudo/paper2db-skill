@@ -82,6 +82,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
             record_json TEXT NOT NULL,
             evidence_quote TEXT,
             numeric_grounding_ratio REAL DEFAULT 1.0,
+            quote_grounding_score REAL DEFAULT 1.0,
             validation_status TEXT NOT NULL,
             validation_notes TEXT,
             created_at TEXT NOT NULL,
@@ -128,6 +129,10 @@ def init_schema(conn: sqlite3.Connection) -> None:
         END;
         """
     )
+    # Lightweight forward-compatible column migration for existing SQLite files
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(extracted_records)").fetchall()}
+    if "quote_grounding_score" not in cols:
+        conn.execute("ALTER TABLE extracted_records ADD COLUMN quote_grounding_score REAL DEFAULT 1.0;")
     conn.commit()
 
 
